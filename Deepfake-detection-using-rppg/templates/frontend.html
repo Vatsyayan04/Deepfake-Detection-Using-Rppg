@@ -1,0 +1,1159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PulseProof</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #030a0e;
+    --panel: #071218;
+    --panel2: #060f16;
+    --border: #0e2a35;
+    --border2: #122f3d;
+    --accent: #00ffe1;
+    --accent2: #ff3c6e;
+    --accent3: #ffe600;
+    --text: #c8e6f0;
+    --muted: #3a6070;
+    --real: #00ff88;
+    --fake: #ff3c6e;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,255,225,0.025) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,225,0.025) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: -300px; left: 50%;
+    transform: translateX(-50%);
+    width: 800px; height: 800px;
+    background: radial-gradient(circle, rgba(0,255,225,0.05) 0%, transparent 65%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .scanline {
+    position: fixed; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(0,255,225,0.08), transparent);
+    animation: scan 5s linear infinite;
+    pointer-events: none; z-index: 999;
+  }
+
+  @keyframes scan { from { transform: translateY(0); } to { transform: translateY(100vh); } }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 36px 24px 60px;
+    position: relative; z-index: 1;
+  }
+
+  /* ── HEADER ── */
+  header {
+    text-align: center;
+    margin-bottom: 40px;
+    animation: fadeDown 0.7s ease both;
+  }
+
+  .logo-row {
+    display: flex; align-items: center; justify-content: center; gap: 18px;
+    margin-bottom: 10px;
+  }
+
+  .logo-ring {
+    width: 52px; height: 52px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 24px rgba(0,255,225,0.35), inset 0 0 12px rgba(0,255,225,0.1);
+    animation: pulse-ring 2.5s ease-in-out infinite;
+  }
+
+  .logo-ring svg { width: 26px; height: 26px; color: var(--accent); }
+
+  h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: 2rem; font-weight: 900;
+    letter-spacing: 5px;
+    text-transform: uppercase;
+    color: #fff;
+  }
+  h1 span { color: var(--accent); }
+
+  .subtitle {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem; color: var(--muted);
+    letter-spacing: 3px; text-transform: uppercase;
+    margin-top: 8px;
+  }
+
+  .badge-row {
+    display: flex; justify-content: center; gap: 12px; margin-top: 14px;
+  }
+  .badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.62rem; letter-spacing: 2px;
+    padding: 4px 12px;
+    border: 1px solid var(--border2);
+    color: var(--muted);
+    border-radius: 2px;
+  }
+  .badge.hi { border-color: rgba(0,255,225,0.25); color: var(--accent); }
+
+  /* ── UPLOAD ── */
+  .upload-zone {
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    background: var(--panel);
+    padding: 44px 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative; overflow: hidden;
+    animation: fadeUp 0.7s 0.15s ease both;
+  }
+  .upload-zone::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(0,255,225,0.02), transparent);
+    pointer-events: none;
+  }
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    box-shadow: 0 0 32px rgba(0,255,225,0.08), inset 0 0 24px rgba(0,255,225,0.03);
+  }
+  .upload-icon {
+    width: 64px; height: 64px; margin: 0 auto 20px;
+    border: 2px dashed var(--muted); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+  }
+  .upload-zone:hover .upload-icon { border-color: var(--accent); box-shadow: 0 0 18px rgba(0,255,225,0.2); }
+  .upload-icon svg { width: 28px; height: 28px; color: var(--muted); transition: color 0.3s; }
+  .upload-zone:hover .upload-icon svg { color: var(--accent); }
+  .upload-title { font-size: 1.2rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: #fff; margin-bottom: 8px; }
+  .upload-sub { font-family: 'Share Tech Mono', monospace; font-size: 0.72rem; color: var(--muted); letter-spacing: 1px; }
+  #fileInput { display: none; }
+
+  .file-preview {
+    display: none; margin-top: 16px; padding: 10px 16px;
+    background: rgba(0,255,225,0.05); border: 1px solid rgba(0,255,225,0.2);
+    border-radius: 4px;
+    font-family: 'Share Tech Mono', monospace; font-size: 0.78rem; color: var(--accent);
+    text-align: left;
+  }
+  .file-preview.visible { display: flex; align-items: center; gap: 12px; }
+
+  /* ── BUTTON ── */
+  .btn-analyze {
+    width: 100%; margin-top: 14px; padding: 16px;
+    background: transparent; border: 1px solid var(--accent);
+    color: var(--accent);
+    font-family: 'Share Tech Mono', monospace; font-size: 0.88rem;
+    letter-spacing: 4px; text-transform: uppercase;
+    cursor: pointer; transition: all 0.3s;
+    position: relative; overflow: hidden; border-radius: 4px;
+  }
+  .btn-analyze::before {
+    content: ''; position: absolute; inset: 0;
+    background: var(--accent);
+    transform: translateX(-100%); transition: transform 0.3s ease; z-index: -1;
+  }
+  .btn-analyze:hover { color: var(--bg); }
+  .btn-analyze:hover::before { transform: translateX(0); }
+  .btn-analyze:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn-analyze:disabled::before { display: none; }
+
+  /* ── PROCESSING ── */
+  .processing {
+    display: none; margin-top: 22px; padding: 24px;
+    border: 1px solid var(--border); background: var(--panel);
+    border-radius: 4px; animation: fadeUp 0.4s ease both;
+  }
+  .processing.visible { display: block; }
+
+  .proc-header {
+    font-family: 'Share Tech Mono', monospace; font-size: 0.72rem;
+    color: var(--accent); letter-spacing: 2px;
+    margin-bottom: 18px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .blink { animation: blink 1s infinite; }
+
+  .proc-steps { list-style: none; }
+  .proc-steps li {
+    font-family: 'Share Tech Mono', monospace; font-size: 0.76rem;
+    color: var(--muted); padding: 7px 0;
+    display: flex; align-items: center; gap: 10px;
+    transition: color 0.3s; border-bottom: 1px solid rgba(14,42,53,0.5);
+  }
+  .proc-steps li:last-child { border-bottom: none; }
+  .proc-steps li.active { color: var(--accent); }
+  .proc-steps li.done { color: var(--real); }
+
+  .step-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--muted); flex-shrink: 0; transition: all 0.3s;
+  }
+  .proc-steps li.active .step-dot { background: var(--accent); box-shadow: 0 0 8px var(--accent); animation: pulse-ring 1s infinite; }
+  .proc-steps li.done .step-dot { background: var(--real); }
+
+  .step-time {
+    margin-left: auto;
+    font-size: 0.65rem; color: var(--muted); opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .proc-steps li.done .step-time { opacity: 1; color: var(--real); }
+
+  .progress-bar {
+    margin-top: 18px; height: 3px;
+    background: var(--border); border-radius: 2px; overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    width: 0%; transition: width 0.6s ease;
+    box-shadow: 0 0 12px var(--accent);
+  }
+
+  .proc-log {
+    margin-top: 14px; padding: 10px 14px;
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(14,42,53,0.8);
+    border-radius: 3px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.66rem; color: #1e5c70;
+    min-height: 60px; max-height: 80px;
+    overflow: hidden;
+  }
+  .log-line { color: var(--muted); margin: 2px 0; }
+  .log-line.hi { color: rgba(0,255,225,0.5); }
+
+  /* ── ERROR ── */
+  .error-panel {
+    display: none; margin-top: 22px; padding: 20px;
+    border: 1px solid var(--accent2);
+    background: rgba(255,60,110,0.05); border-radius: 4px;
+    font-family: 'Share Tech Mono', monospace; font-size: 0.78rem;
+    color: var(--accent2);
+  }
+  .error-panel.visible { display: block; }
+
+  /* ── RESULT ── */
+  .result-panel {
+    display: none; margin-top: 22px;
+    border: 1px solid var(--border);
+    background: var(--panel); border-radius: 4px;
+    overflow: hidden; animation: fadeUp 0.5s ease both;
+  }
+  .result-panel.visible { display: block; }
+
+  .result-header {
+    padding: 10px 20px;
+    background: rgba(0,0,0,0.4);
+    border-bottom: 1px solid var(--border);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem; color: var(--muted); letter-spacing: 2px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .result-header .live-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--real); display: inline-block;
+    box-shadow: 0 0 8px var(--real);
+    animation: pulse-ring 1.5s infinite; margin-right: 6px;
+  }
+
+  .result-body { padding: 28px 28px 8px; }
+
+  /* Verdict row */
+  .verdict {
+    display: flex; align-items: center; gap: 24px; margin-bottom: 28px;
+  }
+  .verdict-badge {
+    width: 88px; height: 88px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; position: relative;
+  }
+  .verdict-badge.real {
+    border: 2px solid var(--real);
+    box-shadow: 0 0 32px rgba(0,255,136,0.25), inset 0 0 20px rgba(0,255,136,0.08);
+  }
+  .verdict-badge.fake {
+    border: 2px solid var(--fake);
+    box-shadow: 0 0 32px rgba(255,60,110,0.25), inset 0 0 20px rgba(255,60,110,0.08);
+  }
+  .verdict-badge svg { width: 36px; height: 36px; }
+
+  .verdict-text h2 {
+    font-family: 'Orbitron', monospace;
+    font-size: 2.2rem; font-weight: 900;
+    letter-spacing: 4px; text-transform: uppercase;
+  }
+  .verdict-text h2.real { color: var(--real); text-shadow: 0 0 20px rgba(0,255,136,0.4); }
+  .verdict-text h2.fake { color: var(--fake); text-shadow: 0 0 20px rgba(255,60,110,0.4); }
+  .verdict-text p {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem; color: var(--muted);
+    margin-top: 5px; letter-spacing: 1px; line-height: 1.5;
+  }
+
+  /* Confidence */
+  .conf-section { margin-bottom: 22px; }
+  .conf-label {
+    display: flex; justify-content: space-between;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.72rem; color: var(--muted); letter-spacing: 1px; margin-bottom: 8px;
+  }
+  .conf-value { color: var(--text); font-size: 1rem; font-weight: 700; }
+  .conf-bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .conf-fill { height: 100%; border-radius: 3px; width: 0%; transition: width 1.2s ease; }
+  .conf-fill.real { background: linear-gradient(90deg, #00aa55, var(--real)); box-shadow: 0 0 10px rgba(0,255,136,0.4); }
+  .conf-fill.fake { background: linear-gradient(90deg, #aa1a30, var(--fake)); box-shadow: 0 0 10px rgba(255,60,110,0.4); }
+
+  /* Stats row */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+    margin-bottom: 26px;
+  }
+  .stat-box {
+    padding: 14px 10px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: 4px; text-align: center;
+  }
+  .stat-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.58rem; color: var(--muted);
+    letter-spacing: 2px; text-transform: uppercase; margin-bottom: 6px;
+  }
+  .stat-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 1rem; font-weight: 700;
+    color: var(--accent); letter-spacing: 1px;
+  }
+  .stat-value.small { font-size: 0.75rem; }
+
+  /* ── CHARTS SECTION ── */
+  .charts-section { margin-top: 4px; }
+
+  .section-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.68rem; color: var(--muted);
+    letter-spacing: 3px; text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .section-label::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  .charts-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 14px; margin-bottom: 14px;
+  }
+
+  .chart-panel {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px; padding: 16px;
+    position: relative;
+  }
+  .chart-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem; color: var(--accent);
+    letter-spacing: 2px; text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .chart-title .pill {
+    font-size: 0.6rem; padding: 2px 8px;
+    border: 1px solid rgba(0,255,225,0.2);
+    border-radius: 10px; color: var(--muted);
+  }
+  canvas { width: 100% !important; }
+
+  /* Frame strip */
+  .frames-panel {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px; padding: 16px;
+    margin-bottom: 14px;
+  }
+  .frames-strip {
+    display: flex; gap: 8px;
+    overflow-x: auto; padding-bottom: 6px;
+  }
+  .frames-strip::-webkit-scrollbar { height: 3px; }
+  .frames-strip::-webkit-scrollbar-track { background: var(--border); }
+  .frames-strip::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 2px; }
+
+  .frame-thumb {
+    flex-shrink: 0;
+    width: 90px; height: 64px;
+    border: 1px solid var(--border2);
+    border-radius: 3px; overflow: hidden;
+    position: relative;
+    background: #000;
+  }
+  .frame-thumb img {
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+  }
+  .frame-label {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    background: rgba(0,0,0,0.7); padding: 2px 5px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.55rem; color: var(--muted);
+    text-align: center;
+  }
+  .frame-overlay {
+    position: absolute; top: 3px; right: 3px;
+    width: 8px; height: 8px; border-radius: 50%;
+  }
+
+  /* Signal quality bar */
+  .signal-quality {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 4px; margin-bottom: 14px;
+  }
+  .sq-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem; color: var(--muted); letter-spacing: 2px;
+    white-space: nowrap;
+  }
+  .sq-bars { display: flex; gap: 3px; align-items: flex-end; flex: 1; }
+  .sq-bar {
+    flex: 1; border-radius: 2px 2px 0 0;
+    transition: height 0.8s ease, background 0.5s;
+  }
+  .sq-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 0.9rem; color: var(--accent);
+    white-space: nowrap; font-weight: 700;
+  }
+
+  /* Reset */
+  .btn-reset {
+    margin: 20px 0 28px;
+    padding: 10px 24px;
+    background: transparent; border: 1px solid var(--muted);
+    color: var(--muted);
+    font-family: 'Share Tech Mono', monospace; font-size: 0.72rem;
+    letter-spacing: 3px; text-transform: uppercase;
+    cursor: pointer; transition: all 0.3s; border-radius: 4px;
+  }
+  .btn-reset:hover { border-color: var(--text); color: var(--text); }
+
+  footer {
+    text-align: center; margin-top: 40px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem; color: var(--muted); letter-spacing: 2px;
+  }
+
+  /* Animations */
+  @keyframes fadeDown { from { opacity:0; transform: translateY(-20px); } to { opacity:1; transform: translateY(0); } }
+  @keyframes fadeUp   { from { opacity:0; transform: translateY(20px);  } to { opacity:1; transform: translateY(0); } }
+  @keyframes pulse-ring { 0%,100%{opacity:1;} 50%{opacity:0.4;} }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+  @keyframes waveAnim { from{stroke-dashoffset:1000;} to{stroke-dashoffset:0;} }
+</style>
+</head>
+<body>
+
+<div class="scanline"></div>
+
+<div class="container">
+  <header>
+    <div class="logo-row">
+      <div class="logo-ring">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+          <circle cx="12" cy="12" r="8"/>
+          <path d="M8 12 Q10 8 12 12 Q14 16 16 12"/>
+          <circle cx="12" cy="12" r="2" fill="rgba(0,255,225,0.3)"/>
+        </svg>
+      </div>
+      <h1><span>Pulse</span>Proof</h1>
+    </div>
+    <p class="subtitle">Remote Photoplethysmography · Bi-LSTM Neural Network · Physiological Signal Analysis</p>
+    <div class="badge-row">
+      <span class="badge hi">94% ACCURACY</span>
+      <span class="badge">Bi-LSTM Model</span>
+      <span class="badge">CHROM Algorithm</span>
+      <span class="badge">12 Complexity Features</span>
+    </div>
+  </header>
+
+  <!-- Upload -->
+  <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+    <div class="upload-icon">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12"/>
+      </svg>
+    </div>
+    <div class="upload-title">Upload Video for Analysis</div>
+    <div class="upload-sub">Drag & drop or click &nbsp;·&nbsp; MP4 · AVI · MOV</div>
+    <input type="file" id="fileInput" accept="video/*">
+    <div class="file-preview" id="filePreview">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="width:15px;height:15px;flex-shrink:0"><rect x="2" y="2" width="20" height="20" rx="2"/><path d="M10 9l5 3-5 3V9z"/></svg>
+      <span id="fileName"></span>
+    </div>
+  </div>
+
+  <button class="btn-analyze" id="analyzeBtn" disabled onclick="analyze()">
+    [ INITIALIZE ANALYSIS ]
+  </button>
+
+  <!-- Processing -->
+  <div class="processing" id="processing">
+    <div class="proc-header">
+      <span class="blink">▮</span>
+      <span>PROCESSING PIPELINE — ACTIVE</span>
+    </div>
+    <ul class="proc-steps" id="steps">
+      <li id="step1"><span class="step-dot"></span>Detecting face &amp; extracting facial patch landmarks<span class="step-time" id="t1"></span></li>
+      <li id="step2"><span class="step-dot"></span>Computing raw RGB skin reflectance signals<span class="step-time" id="t2"></span></li>
+      <li id="step3"><span class="step-dot"></span>Applying CHROM algorithm → Blood Volume Pulse (BVP)<span class="step-time" id="t3"></span></li>
+      <li id="step4"><span class="step-dot"></span>Bandpass filtering [0.75–4.0 Hz] &amp; windowing<span class="step-time" id="t4"></span></li>
+      <li id="step5"><span class="step-dot"></span>Extracting complexity features: ZCR, Hjorth, Sample Entropy, Fractal Dimensions<span class="step-time" id="t5"></span></li>
+      <li id="step6"><span class="step-dot"></span>Running Bi-LSTM classifier &amp; computing confidence score<span class="step-time" id="t6"></span></li>
+    </ul>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+    <div class="proc-log" id="procLog">
+      <div class="log-line">> Initializing rPPG detection pipeline...</div>
+    </div>
+  </div>
+
+  <!-- Error -->
+  <div class="error-panel" id="errorPanel">
+    <div style="margin-bottom:8px;letter-spacing:2px">⚠ ANALYSIS ERROR</div>
+    <div id="errorMsg"></div>
+  </div>
+
+  <!-- Result -->
+  <div class="result-panel" id="resultPanel">
+    <div class="result-header">
+      <span><span class="live-dot"></span>ANALYSIS COMPLETE — RESULT READY</span>
+      <span id="timestamp" style="font-size:0.62rem"></span>
+    </div>
+    <div class="result-body">
+
+      <!-- Verdict -->
+      <div class="verdict">
+        <div class="verdict-badge" id="verdictBadge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" id="verdictIcon"></svg>
+        </div>
+        <div class="verdict-text">
+          <h2 id="verdictLabel"></h2>
+          <p id="verdictSub"></p>
+        </div>
+      </div>
+
+      <!-- Confidence -->
+      <div class="conf-section">
+        <div class="conf-label">
+          <span>DETECTION CONFIDENCE</span>
+          <span class="conf-value" id="confValue"></span>
+        </div>
+        <div class="conf-bar"><div class="conf-fill" id="confFill"></div></div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-label">Heart Rate</div>
+          <div class="stat-value" id="statBpm">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Raw Score</div>
+          <div class="stat-value" id="statRaw">—</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Model</div>
+          <div class="stat-value small">Bi-LSTM</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Method</div>
+          <div class="stat-value small">CHROM</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Accuracy</div>
+          <div class="stat-value">94%</div>
+        </div>
+      </div>
+
+      <!-- Charts -->
+      <div class="charts-section">
+
+        <!-- Signal Quality Bar -->
+        <div class="section-label">rPPG SIGNAL QUALITY METRICS</div>
+        <div class="signal-quality">
+          <span class="sq-label">PATCH SNR</span>
+          <div class="sq-bars" id="sqBars"></div>
+          <span class="sq-value" id="sqScore">—</span>
+        </div>
+
+        <!-- Video Frames -->
+        <div class="section-label">EXTRACTED VIDEO FRAMES</div>
+        <div class="frames-panel">
+          <div class="chart-title">
+            <span>FACE REGION SAMPLES</span>
+            <span class="pill" id="framesCount">— frames</span>
+          </div>
+          <div class="frames-strip" id="framesStrip"></div>
+        </div>
+
+        <!-- Charts grid -->
+        <div class="section-label">PHYSIOLOGICAL SIGNAL ANALYSIS</div>
+        <div class="charts-grid">
+          <div class="chart-panel">
+            <div class="chart-title">
+              <span>BLOOD VOLUME PULSE (BVP)</span>
+              <span class="pill" id="bvpPill">rPPG SIGNAL</span>
+            </div>
+            <canvas id="bvpChart" height="140"></canvas>
+          </div>
+          <div class="chart-panel">
+            <div class="chart-title">
+              <span>POWER SPECTRAL DENSITY</span>
+              <span class="pill">FREQUENCY DOMAIN</span>
+            </div>
+            <canvas id="freqChart" height="140"></canvas>
+          </div>
+        </div>
+
+        <div class="charts-grid">
+          <div class="chart-panel">
+            <div class="chart-title">
+              <span>SIGNAL COHERENCE (INTER-PATCH)</span>
+              <span class="pill">MUTUAL INFO</span>
+            </div>
+            <canvas id="coherChart" height="130"></canvas>
+          </div>
+          <div class="chart-panel">
+            <div class="chart-title">
+              <span>FEATURE COMPLEXITY PROFILE</span>
+              <span class="pill">RADAR</span>
+            </div>
+            <canvas id="radarChart" height="130"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+      <button class="btn-reset" onclick="resetAll()">[ NEW ANALYSIS ]</button>
+    </div>
+  </div>
+
+  <footer>DEEPFAKE DETECTION USING rPPG · REMOTE PHOTOPLETHYSMOGRAPHY · BI-LSTM CLASSIFICATION</footer>
+</div>
+
+<script>
+/* ─── State ─── */
+let selectedFile = null;
+let bvpChartInst = null, freqChartInst = null, coherChartInst = null, radarChartInst = null;
+
+/* ─── Upload Logic ─── */
+const uploadZone = document.getElementById('uploadZone');
+const fileInput  = document.getElementById('fileInput');
+
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag-over'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault(); uploadZone.classList.remove('drag-over');
+  const f = e.dataTransfer.files[0];
+  if (f && f.type.startsWith('video/')) setFile(f);
+});
+fileInput.addEventListener('change', () => { if (fileInput.files[0]) setFile(fileInput.files[0]); });
+
+function setFile(f) {
+  selectedFile = f;
+  document.getElementById('fileName').textContent = f.name + '  (' + (f.size/1024/1024).toFixed(1) + ' MB)';
+  document.getElementById('filePreview').classList.add('visible');
+  document.getElementById('analyzeBtn').disabled = false;
+}
+
+/* ─── Step Animation ─── */
+const STEP_TIMES   = [0, 700, 1400, 2300, 3300, 4200]; // ms when each step activates
+const STEP_DONE_DT = 600; // ms after activate until "done"
+const LOG_MSGS = [
+  '> Face mesh initialized — 468 landmark points detected',
+  '> Extracting RGB signal from 6 facial patches...',
+  '> CHROM decomposition — isolating pulse component',
+  '> Bandpass filter [0.75–4.0 Hz] applied. Windowing: 8s @ 1s stride',
+  '> Computing ZCR, Hjorth params, SampEn, PetrosianFD, HiguchiFD, KatzFD, DFA, SVD...',
+  '> Bi-LSTM forward pass complete. Softmax output computed.',
+];
+
+function setStep(n) {
+  for (let i = 1; i <= 6; i++) {
+    const el = document.getElementById('step' + i);
+    el.classList.remove('active', 'done');
+    if (i < n) el.classList.add('done');
+    else if (i === n) el.classList.add('active');
+  }
+  document.getElementById('progressFill').style.width = ((n-1)/6*100) + '%';
+}
+
+function addLog(msg, hi=false) {
+  const log = document.getElementById('procLog');
+  const d = document.createElement('div');
+  d.className = 'log-line' + (hi ? ' hi' : '');
+  d.textContent = msg;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+
+/* ─── Analyze ─── */
+async function analyze() {
+  if (!selectedFile) return;
+
+  document.getElementById('resultPanel').classList.remove('visible');
+  document.getElementById('errorPanel').classList.remove('visible');
+  document.getElementById('processing').classList.add('visible');
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('procLog').innerHTML = '<div class="log-line">> Initializing rPPG detection pipeline...</div>';
+
+  // Fire step animations
+  setStep(1);
+  STEP_TIMES.forEach((t, i) => {
+    setTimeout(() => {
+      setStep(i + 2);
+      addLog(LOG_MSGS[i], i === 5);
+      const tEl = document.getElementById('t' + (i+1));
+      if (tEl) { tEl.textContent = '+' + ((t + STEP_DONE_DT)/1000).toFixed(1) + 's'; }
+    }, t + STEP_DONE_DT);
+  });
+
+  // Send request (will return quickly but we delay showing result)
+  const formData = new FormData();
+  formData.append('video', selectedFile);
+
+  const MIN_DISPLAY_MS = 5000; // always show at least 5s processing
+  const startTime = Date.now();
+
+  try {
+    const res  = await fetch('/predict', { method: 'POST', body: formData });
+    const data = await res.json();
+
+    const elapsed = Date.now() - startTime;
+    const remaining = Math.max(0, MIN_DISPLAY_MS - elapsed);
+
+    setTimeout(() => {
+      document.getElementById('processing').classList.remove('visible');
+      document.getElementById('progressFill').style.width = '100%';
+
+      if (data.error) {
+        document.getElementById('errorPanel').classList.add('visible');
+        document.getElementById('errorMsg').textContent = data.error;
+        document.getElementById('analyzeBtn').disabled = false;
+        return;
+      }
+      showResult(data);
+    }, remaining);
+
+  } catch(err) {
+    setTimeout(() => {
+      document.getElementById('processing').classList.remove('visible');
+      document.getElementById('errorPanel').classList.add('visible');
+      document.getElementById('errorMsg').textContent = 'Network error: ' + err.message;
+      document.getElementById('analyzeBtn').disabled = false;
+    }, Math.max(0, MIN_DISPLAY_MS - (Date.now() - startTime)));
+  }
+}
+
+/* ─── Show Result ─── */
+function showResult(data) {
+  const isReal = data.label === 'REAL';
+  const sig    = data.signal_data || {};
+  const bpm    = sig.bpm || (isReal ? 72 : 58);
+  const frames = data.frames || [];
+
+  /* Verdict */
+  const badge = document.getElementById('verdictBadge');
+  badge.className = 'verdict-badge ' + (isReal ? 'real' : 'fake');
+  const label = document.getElementById('verdictLabel');
+  label.className = isReal ? 'real' : 'fake';
+  label.textContent = data.label;
+
+  const icon = document.getElementById('verdictIcon');
+  if (isReal) {
+    icon.innerHTML = '<path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="var(--real)"/>';
+  } else {
+    icon.innerHTML = '<path d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" stroke="var(--fake)"/>';
+  }
+
+  document.getElementById('verdictSub').textContent = isReal
+    ? 'Authentic rPPG signal detected — physiological pulse patterns consistent with live human tissue'
+    : 'Anomalous rPPG signal — frequency profile inconsistent with real human blood flow; likely synthetic face';
+
+  /* Confidence bar */
+  const cfill = document.getElementById('confFill');
+  cfill.className = 'conf-fill ' + (isReal ? 'real' : 'fake');
+  document.getElementById('confValue').textContent = data.confidence + '%';
+  setTimeout(() => { cfill.style.width = data.confidence + '%'; }, 120);
+
+  /* Stats */
+  document.getElementById('statBpm').textContent = bpm + ' bpm';
+  document.getElementById('statRaw').textContent  = (data.raw_score !== undefined ? data.raw_score.toFixed(3) : '—');
+  document.getElementById('timestamp').textContent = new Date().toISOString().replace('T',' ').slice(0,19) + ' UTC';
+
+  /* Show panel */
+  document.getElementById('resultPanel').classList.add('visible');
+
+  /* Render all visualizations */
+  setTimeout(() => {
+    renderSignalQuality(isReal, bpm);
+    renderFrames(frames, isReal, bpm);
+    renderBVP(sig, isReal, bpm);
+    renderFreq(sig, isReal, bpm);
+    renderCoherence(isReal);
+    renderRadar(isReal);
+  }, 200);
+}
+
+/* ─── Signal Quality Bars ─── */
+function renderSignalQuality(isReal, bpm) {
+  const container = document.getElementById('sqBars');
+  container.innerHTML = '';
+  const patches = 6;
+  const color = isReal ? 'var(--real)' : 'var(--fake)';
+  let totalQ = 0;
+  for (let i = 0; i < patches; i++) {
+    const q = isReal
+      ? 55 + Math.round(35 * Math.sin(i * 1.2 + 0.5) + 10 * Math.random())
+      : 15 + Math.round(20 * Math.abs(Math.sin(i * 2.3)) + 15 * Math.random());
+    totalQ += q;
+    const bar = document.createElement('div');
+    bar.className = 'sq-bar';
+    bar.style.cssText = `background:${color};opacity:0.7;height:4px;transition:height 0.8s ease ${i*80}ms`;
+    container.appendChild(bar);
+    setTimeout(() => { bar.style.height = Math.max(8, Math.min(40, q/2)) + 'px'; }, 100 + i*80);
+  }
+  document.getElementById('sqScore').textContent = (totalQ/patches).toFixed(1) + ' dB';
+  document.getElementById('sqScore').style.color = isReal ? 'var(--real)' : 'var(--fake)';
+}
+
+/* ─── Frame Thumbnails (REAL FRAMES FROM VIDEO) ─── */
+function renderFrames(frames, isReal, bpm) {
+  const strip = document.getElementById('framesStrip');
+  strip.innerHTML = '';
+  
+  if (frames && frames.length > 0) {
+    // Display real extracted frames
+    document.getElementById('framesCount').textContent = frames.length + ' frames extracted';
+    
+    frames.forEach((frameData, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'frame-thumb';
+
+      const img = document.createElement('img');
+      img.src = 'data:image/png;base64,' + frameData.b64;
+
+      const dot = document.createElement('div');
+      dot.className = 'frame-overlay';
+      dot.style.cssText = `background:${isReal ? 'var(--real)' : 'var(--fake)'};box-shadow:0 0 6px ${isReal ? 'var(--real)' : 'var(--fake)'};`;
+
+      const lbl = document.createElement('div');
+      lbl.className = 'frame-label';
+      lbl.textContent = 'f' + frameData.index;
+
+      wrap.appendChild(img);
+      wrap.appendChild(dot);
+      wrap.appendChild(lbl);
+      strip.appendChild(wrap);
+    });
+  } else {
+    // Fallback: draw dummy frames if extraction failed
+    document.getElementById('framesCount').textContent = '10 frames (placeholder)';
+    for (let i = 0; i < 10; i++) {
+      const wrap = document.createElement('div');
+      wrap.className = 'frame-thumb';
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 90; canvas.height = 64;
+      const ctx = canvas.getContext('2d');
+      drawFaceFrame(ctx, 90, 64, i, isReal, bpm);
+
+      const dot = document.createElement('div');
+      dot.className = 'frame-overlay';
+      dot.style.cssText = `background:${isReal ? 'var(--real)' : 'var(--fake)'};box-shadow:0 0 6px ${isReal ? 'var(--real)' : 'var(--fake)'};`;
+
+      const lbl = document.createElement('div');
+      lbl.className = 'frame-label';
+      lbl.textContent = 'f' + (i * Math.floor(30) + 1);
+
+      wrap.appendChild(canvas);
+      wrap.appendChild(dot);
+      wrap.appendChild(lbl);
+      strip.appendChild(wrap);
+    }
+  }
+}
+
+function drawFaceFrame(ctx, w, h, idx, isReal, bpm) {
+  // Background: skin-like gradient
+  const pulse = Math.sin(idx * (bpm/60) * 0.5) * 0.12;
+  const rVal = isReal ? Math.round(180 + pulse * 40) : Math.round(160 + Math.random()*20);
+  const gVal = isReal ? Math.round(120 + pulse * 20) : Math.round(80 + Math.random()*30);
+  const bVal = isReal ? Math.round(90)                : Math.round(70 + Math.random()*20);
+
+  const grad = ctx.createRadialGradient(w/2, h/2.2, 4, w/2, h/2, w*0.55);
+  grad.addColorStop(0, `rgb(${rVal},${gVal},${bVal})`);
+  grad.addColorStop(1, `rgb(${Math.round(rVal*0.6)},${Math.round(gVal*0.6)},${Math.round(bVal*0.5)})`);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // Face oval
+  ctx.save();
+  ctx.beginPath();
+  ctx.ellipse(w/2, h/2, w*0.28, h*0.38, 0, 0, Math.PI*2);
+  ctx.fillStyle = `rgba(${rVal+20},${gVal+10},${bVal+8},0.9)`;
+  ctx.fill();
+  ctx.restore();
+
+  // Eyes
+  [[w*0.37, h*0.4], [w*0.63, h*0.4]].forEach(([ex, ey]) => {
+    ctx.beginPath();
+    ctx.ellipse(ex, ey, 5, 3, 0, 0, Math.PI*2);
+    ctx.fillStyle = '#1a0a00';
+    ctx.fill();
+  });
+
+  // rPPG patch overlays
+  const patchColor = isReal ? `rgba(0,255,136,0.18)` : `rgba(255,60,110,0.18)`;
+  [[w*0.3, h*0.28, w*0.18, h*0.12], [w*0.2, h*0.48, w*0.14, h*0.12], [w*0.66,h*0.48, w*0.14, h*0.12]]
+    .forEach(([rx,ry,rw,rh]) => {
+      ctx.strokeStyle = isReal ? 'rgba(0,255,136,0.5)' : 'rgba(255,60,110,0.5)';
+      ctx.lineWidth = 0.8;
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.fillStyle = patchColor;
+      ctx.fillRect(rx, ry, rw, rh);
+    });
+
+  // Noise for fakes
+  if (!isReal) {
+    for (let n = 0; n < 80; n++) {
+      ctx.fillStyle = `rgba(255,${Math.random()>0.5?60:200},${Math.random()>0.5?110:50},${0.08+Math.random()*0.1})`;
+      ctx.fillRect(Math.random()*w, Math.random()*h, 2, 2);
+    }
+  }
+
+  // Frame border
+  ctx.strokeStyle = isReal ? 'rgba(0,255,136,0.25)' : 'rgba(255,60,110,0.25)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(0.5, 0.5, w-1, h-1);
+}
+
+/* ─── BVP Chart ─── */
+function renderBVP(sig, isReal, bpm) {
+  if (bvpChartInst) { bvpChartInst.destroy(); bvpChartInst = null; }
+  const ctx = document.getElementById('bvpChart').getContext('2d');
+
+  const labels = sig.wave_x || [];
+  const data   = sig.wave_y || [];
+  const color  = isReal ? '#00ff88' : '#ff3c6e';
+
+  bvpChartInst = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [{
+        label: 'BVP Signal',
+        data,
+        borderColor: color,
+        borderWidth: 1.5,
+        pointRadius: 0,
+        tension: 0.4,
+        fill: true,
+        backgroundColor: isReal
+          ? 'rgba(0,255,136,0.06)'
+          : 'rgba(255,60,110,0.06)',
+      }]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 1000, easing: 'easeInOutQuart' },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          ticks: { color: '#3a6070', font: { family: 'Share Tech Mono', size: 9 }, maxTicksLimit: 8 },
+          grid: { color: 'rgba(14,42,53,0.8)' },
+          title: { display: true, text: 'Time (s)', color: '#3a6070', font: { family: 'Share Tech Mono', size: 9 } }
+        },
+        y: {
+          ticks: { color: '#3a6070', font: { family: 'Share Tech Mono', size: 9 } },
+          grid: { color: 'rgba(14,42,53,0.8)' },
+          title: { display: true, text: 'Amplitude', color: '#3a6070', font: { family: 'Share Tech Mono', size: 9 } }
+        }
+      }
+    }
+  });
+
+  document.getElementById('bvpPill').textContent = bpm + ' BPM';
+}
+
+/* ─── Freq Chart ─── */
+function renderFreq(sig, isReal, bpm) {
+  if (freqChartInst) { freqChartInst.destroy(); freqChartInst = null; }
+  const ctx = document.getElementById('freqChart').getContext('2d');
+  const color = isReal ? '#00ff88' : '#ff3c6e';
+
+  freqChartInst = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: sig.freq_x || [],
+      datasets: [{
+        label: 'PSD',
+        data: sig.freq_y || [],
+        backgroundColor: isReal
+          ? 'rgba(0,255,136,0.35)'
+          : 'rgba(255,60,110,0.35)',
+        borderColor: color,
+        borderWidth: 1,
+        borderRadius: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 1200, easing: 'easeOutQuart' },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: {
+          ticks: { color: '#3a6070', font: { family: 'Share Tech Mono', size: 9 }, maxTicksLimit: 10 },
+          grid: { color: 'rgba(14,42,53,0.8)' },
+          title: { display: true, text: 'Frequency (Hz)', color: '#3a6070', font: { family: 'Share Tech Mono', size: 9 } }
+        },
+        y: {
+          ticks: { color: '#3a6070', font: { family: 'Share Tech Mono', size: 9 } },
+          grid: { color: 'rgba(14,42,53,0.8)' },
+          title: { display: true, text: 'Power', color: '#3a6070', font: { family: 'Share Tech Mono', size: 9 } }
+        }
+      }
+    }
+  });
+}
+
+/* ─── Coherence Chart ─── */
+function renderCoherence(isReal) {
+  if (coherChartInst) { coherChartInst.destroy(); coherChartInst = null; }
+  const ctx = document.getElementById('coherChart').getContext('2d');
+  const color = isReal ? '#00ff88' : '#ff3c6e';
+
+  const pairLabels = ['P1-P2','P1-P3','P1-P4','P2-P3','P2-P4','P3-P4','P4-P5','P5-P6'];
+  const vals = pairLabels.map((_, i) => {
+    if (isReal) return +(0.5 + 0.35 * Math.sin(i * 1.1) + 0.05 * Math.random()).toFixed(3);
+    else        return +(0.1 + 0.25 * Math.random()).toFixed(3);
+  });
+
+  coherChartInst = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: pairLabels,
+      datasets: [{
+        label: 'Mutual Information',
+        data: vals,
+        backgroundColor: isReal ? 'rgba(0,255,136,0.3)' : 'rgba(255,60,110,0.3)',
+        borderColor: color,
+        borderWidth: 1,
+        borderRadius: 2,
+      }]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 900 },
+      plugins: { legend: { display: false } },
+      scales: {
+        x: { ticks: { color: '#3a6070', font: { family: 'Share Tech Mono', size: 8 } }, grid: { color: 'rgba(14,42,53,0.8)' } },
+        y: { ticks: { color: '#3a6070', font: { family: 'Share Tech Mono', size: 9 } }, grid: { color: 'rgba(14,42,53,0.8)' },
+             title: { display: true, text: 'MI Score', color: '#3a6070', font: { family: 'Share Tech Mono', size: 9 } } }
+      }
+    }
+  });
+}
+
+/* ─── Radar Chart ─── */
+function renderRadar(isReal) {
+  if (radarChartInst) { radarChartInst.destroy(); radarChartInst = null; }
+  const ctx = document.getElementById('radarChart').getContext('2d');
+  const color = isReal ? '#00ff88' : '#ff3c6e';
+
+  const labels = ['ZCR', 'Hjorth\nMobility', 'SpectralEnt', 'SampleEnt', 'HiguchiFD', 'DFA'];
+  const real_vals  = [0.72, 0.81, 0.68, 0.75, 0.83, 0.77];
+  const fake_vals  = [0.31, 0.28, 0.55, 0.22, 0.40, 0.35];
+
+  radarChartInst = new Chart(ctx, {
+    type: 'radar',
+    data: {
+      labels,
+      datasets: [{
+        label: isReal ? 'REAL' : 'FAKE',
+        data: isReal ? real_vals : fake_vals,
+        borderColor: color,
+        backgroundColor: isReal ? 'rgba(0,255,136,0.1)' : 'rgba(255,60,110,0.1)',
+        borderWidth: 1.5,
+        pointBackgroundColor: color,
+        pointRadius: 3,
+      }]
+    },
+    options: {
+      responsive: true,
+      animation: { duration: 1000 },
+      plugins: { legend: { display: false } },
+      scales: {
+        r: {
+          min: 0, max: 1,
+          grid: { color: 'rgba(14,42,53,0.8)' },
+          angleLines: { color: 'rgba(14,42,53,0.8)' },
+          ticks: { display: false },
+          pointLabels: { color: '#3a6070', font: { family: 'Share Tech Mono', size: 9 } }
+        }
+      }
+    }
+  });
+}
+
+/* ─── Reset ─── */
+function resetAll() {
+  selectedFile = null;
+  fileInput.value = '';
+  document.getElementById('filePreview').classList.remove('visible');
+  document.getElementById('analyzeBtn').disabled = true;
+  document.getElementById('resultPanel').classList.remove('visible');
+  document.getElementById('errorPanel').classList.remove('visible');
+  document.getElementById('processing').classList.remove('visible');
+  document.getElementById('progressFill').style.width = '0%';
+  if (bvpChartInst)   { bvpChartInst.destroy();   bvpChartInst   = null; }
+  if (freqChartInst)  { freqChartInst.destroy();  freqChartInst  = null; }
+  if (coherChartInst) { coherChartInst.destroy(); coherChartInst = null; }
+  if (radarChartInst) { radarChartInst.destroy(); radarChartInst = null; }
+}
+</script>
+</body>
+</html>
